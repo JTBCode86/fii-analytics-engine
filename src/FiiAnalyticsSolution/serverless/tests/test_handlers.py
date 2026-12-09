@@ -32,6 +32,62 @@ def tabela_pendente():
 
 
 class ProcessarCarteiraTests(unittest.TestCase):
+    def test_numero_decimal_rejeita_valores_ausentes_ou_invalidos(self):
+        for valor, mensagem in [(None, "ausente"), ("invalido", "inválido"), ("Infinity", "inválido")]:
+            with self.subTest(valor=valor), self.assertRaisesRegex(ValueError, mensagem):
+                processar.numero_decimal(valor, "Preco")
+
+    def test_importacao_nao_registrada_falha_antes_de_acessar_s3(self):
+        table = MagicMock()
+        table.get_item.return_value = {}
+        s3 = MagicMock()
+        with patch.object(processar, "table", table), patch.object(processar, "s3_client", s3):
+            with self.assertRaisesRegex(ValueError, "não registrada"):
+                processar.lambda_handler(evento(), None)
+        s3.get_object.assert_not_called()
+
+    def test_carteira_com_valores_invalidos_nao_grava_ativos(self):
+        casos = [
+            (b"Ticker,Quantidade,PrecoCompra,TotalProventos\n,1,10,0\n", "tickers"),
+            (b"Ticker,Quantidade,PrecoCompra,TotalProventos\n   ,1,10,0\n", "tickers"),
+            (b"Ticker,Quantidade,PrecoCompra,TotalProventos\nHGLG11,1,-1,0\n", "preço"),
+            (b"Ticker,Quantidade,PrecoCompra,TotalProventos\nHGLG11,2147483648,1,0\n", "limite"),
+        ]
+        for csv, mensagem in casos:
+            with self.subTest(mensagem=mensagem, csv=csv):
+                table = tabela_pendente()
+                s3 = MagicMock()
+                s3.get_object.return_value = {"Body": io.BytesIO(csv)}
+                with patch.object(processar, "table", table), patch.object(processar, "s3_client", s3):
+                    with self.assertRaisesRegex(ValueError, mensagem):
+                        processar.lambda_handler(evento(), None)
+                table.batch_writer.return_value.__enter__.return_value.put_item.assert_not_called()
+                self.assertEqual("RETENTANDO", table.update_item.call_args.kwargs["ExpressionAttributeValues"][":status"])
+
+    def test_transacao_cancelada_sem_solicitacao_mais_recente_propagada(self):
+        erro = ClientError(
+            {"Error": {"Code": "TransactionCanceledException", "Message": "cancelado"}}, "TransactWriteItems"
+        )
+        for controle in [{}, {"UltimaSolicitada": IMPORTACAO_ID}]:
+            with self.subTest(controle=controle):
+                dynamo = MagicMock()
+                dynamo.transact_write_items.side_effect = erro
+                table = MagicMock()
+                table.get_item.return_value = {"Item": controle}
+                with patch.object(processar, "dynamo_client", dynamo), patch.object(processar, "table", table):
+                    with self.assertRaises(ClientError):
+                        processar.ativar_carteira("123", IMPORTACAO_ID)
+                table.update_item.assert_not_called()
+
+    def test_erro_infraestrutura_transacao_propagado(self):
+        dynamo = MagicMock()
+        dynamo.transact_write_items.side_effect = ClientError(
+            {"Error": {"Code": "InternalServerError", "Message": "erro"}}, "TransactWriteItems"
+        )
+        with patch.object(processar, "dynamo_client", dynamo):
+            with self.assertRaises(ClientError):
+                processar.ativar_carteira("123", IMPORTACAO_ID)
+
     def test_importacao_ja_concluida_nao_processa_novamente(self):
         table = MagicMock()
         table.get_item.return_value = {"Item": {"Status": "CONCLUIDO"}}
@@ -142,6 +198,31 @@ class ProcessarCarteiraTests(unittest.TestCase):
 
 
 class ScraperTests(unittest.TestCase):
+    def test_disparo_agendado_processa_tickers_da_varredura(self):
+        with patch.object(scraper, "obter_todos_tickers", return_value=["HGLG11", "XPLG11"]), \
+                patch.object(scraper, "processar_scraping") as processar_scraping:
+            resposta = scraper.lambda_handler({}, None)
+        self.assertEqual(200, resposta["statusCode"])
+        self.assertEqual(["HGLG11", "XPLG11"], [call.args[0] for call in processar_scraping.call_args_list])
+
+    def test_scraping_sem_indicadores_ou_com_cotacao_zero_nao_persiste(self):
+        casos = [
+            (b"<div>sem cotacao</div>", "Cotação não encontrada"),
+            (b'<strong class="value">100</strong>', "Indicador não encontrado"),
+            (b'''<strong class="value">0</strong>
+                <div>Dividend Yield<strong class="value">10%</strong></div>
+                <div>P/VP<strong class="value">1</strong></div>''', "Cotação inválida"),
+        ]
+        for html, mensagem in casos:
+            with self.subTest(mensagem=mensagem):
+                response = MagicMock()
+                response.content = html
+                table = MagicMock()
+                with patch.object(scraper.requests, "get", return_value=response), patch.object(scraper, "table", table):
+                    with self.assertRaisesRegex(ValueError, mensagem):
+                        scraper.processar_scraping("HGLG11")
+                table.put_item.assert_not_called()
+
     def test_mensagem_sem_ticker_falha_sem_processar(self):
         with patch.object(scraper, "processar_scraping") as processar_scraping:
             with self.assertRaisesRegex(ValueError, "ticker"):

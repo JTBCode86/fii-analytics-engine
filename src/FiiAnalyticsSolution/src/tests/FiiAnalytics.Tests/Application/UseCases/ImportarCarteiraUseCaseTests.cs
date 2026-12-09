@@ -9,6 +9,24 @@ namespace FiiAnalytics.Tests.Application.UseCases;
 public class ImportarCarteiraUseCaseTests
 {
     [Fact]
+    public async Task ExecutarAsync_ArquivoVazioNaoPublicaNemRegistraImportacao()
+    {
+        var storage = new Mock<IStorageService>(MockBehavior.Strict);
+        var queue = new Mock<IQueueService>(MockBehavior.Strict);
+        var importacoes = new Mock<IImportacaoRepository>(MockBehavior.Strict);
+        using var stream = new MemoryStream();
+
+        var resultado = await new ImportarCarteiraUseCase(storage.Object, queue.Object, importacoes.Object)
+            .ExecutarAsync(new ImportarCarteiraInput("123", "vazio.csv", stream));
+
+        Assert.False(resultado.Sucesso);
+        Assert.Contains("vazio", resultado.Mensagem);
+        storage.VerifyNoOtherCalls();
+        queue.VerifyNoOtherCalls();
+        importacoes.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task ExecutarAsync_PropagaErroQuandoPublicacaoFalhar()
     {
         var storage = new Mock<IStorageService>();

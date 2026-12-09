@@ -12,6 +12,7 @@ namespace FiiAnalytics.Tests.Application.Handlers
     public class GetRentabilidadeCarteiraHandlerTests
     {
         private sealed record YieldSerializado([property: JsonDecimalFormat("F2")] decimal? Valor);
+        private sealed record DecimalSerializado([property: JsonDecimalFormat("F2")] decimal Valor);
         private readonly Mock<IFiiRepository> _mockRepo;
         private readonly GetRentabilidadeCarteiraHandler _handler;
 
@@ -38,6 +39,8 @@ namespace FiiAnalytics.Tests.Application.Handlers
             Assert.Equal("{\"Valor\":null}", ausente);
             Assert.Equal(8.5m, JsonSerializer.Deserialize<YieldSerializado>(valor)!.Valor);
             Assert.Null(JsonSerializer.Deserialize<YieldSerializado>(ausente)!.Valor);
+            Assert.Equal(8.5m, JsonSerializer.Deserialize<YieldSerializado>("{\"Valor\":8.5}")!.Valor);
+            Assert.Equal(8.5m, JsonSerializer.Deserialize<DecimalSerializado>("{\"Valor\":8.5}")!.Valor);
         }
 
         [Fact]
