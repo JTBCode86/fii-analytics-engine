@@ -71,7 +71,7 @@ aguardar_lambda() {
 echo "-> Efetuando Deploy da Lambda: processar-carteira-lambda..."
 aws --endpoint-url=$ENDPOINT lambda create-function \
     --function-name processar-carteira-lambda \
-    --runtime python3.10 \
+    --runtime python3.13 \
     --role arn:aws:iam::000000000000:role/lambda-role \
     --handler handler.lambda_handler \
     --code S3Bucket=$BUCKET_NAME,S3Key=packages/processar_carteira.zip \
@@ -82,7 +82,7 @@ aguardar_lambda processar-carteira-lambda
 echo "-> Efetuando Deploy da Lambda: scraper-ativos-lambda..."
 aws --endpoint-url=$ENDPOINT lambda create-function \
     --function-name scraper-ativos-lambda \
-    --runtime python3.10 \
+    --runtime python3.13 \
     --role arn:aws:iam::000000000000:role/lambda-role \
     --handler handler.lambda_handler \
     --code S3Bucket=$BUCKET_NAME,S3Key=packages/scraper_ativos.zip \

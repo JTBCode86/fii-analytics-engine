@@ -1,5 +1,9 @@
 # FII Analytics Engine
 
+[![CI](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
+[![Relatórios de cobertura](https://img.shields.io/badge/cobertura-relat%C3%B3rios-blue)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/JTBCode86/fii-analytics-engine)](https://github.com/JTBCode86/fii-analytics-engine/releases)
+
 ## Descrição
 
 Uma aplicação didática para importar e acompanhar carteiras de fundos imobiliários (FIIs). O projeto combina uma interface web, uma API .NET e processamento orientado a eventos para consolidar posições, consultar indicadores de mercado e estimar proventos.
@@ -10,6 +14,7 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 
 - [Descrição](#descrição)
 - [Visão geral](#visão-geral)
+- [Tecnologias e estrutura](#tecnologias-e-estrutura)
 - [Execução local](#execução-local)
   - [Pré-requisitos](#pré-requisitos)
 - [Arquitetura](#arquitetura-e-fluxo-de-dados)
@@ -20,8 +25,8 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 - [API](#api)
 - [Observabilidade](#observabilidade-e-operação)
 - [Testes](#testes-e-build)
+- [Releases e pacotes](#releases-e-pacotes)
 - [Falhas e limitações](#falhas-e-limitações)
-- [Tecnologias e estrutura](#tecnologias-e-estrutura)
 - [Próximos passos](#próximos-passos)
 - [Contribuições](#contribuições)
 
@@ -33,6 +38,33 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 - **Observabilidade:** histórico de importações por usuário e contagens aproximadas das filas e DLQs.
 - **Arquitetura:** API .NET, Lambdas Python e serviços AWS simulados localmente pelo LocalStack.
 
+## Tecnologias e estrutura
+
+| Camada | Tecnologias |
+| --- | --- |
+| Interface | React, TypeScript, Vite |
+| API e aplicação | C# e .NET |
+| Processamento e scraping | Python, pandas, Requests, BeautifulSoup |
+| Serviços e infraestrutura local | S3, SQS, Lambda, DynamoDB, EventBridge, LocalStack e Docker Compose |
+| Testes | Testcontainers, xUnit, unittest e Vitest |
+
+```text
+examples/                               Exemplos, capturas e animações
+src/FiiAnalyticsSolution/
+├── frontend/                           Interface web
+├── localstack-init/                    Provisionamento dos recursos locais
+├── serverless/                         Lambdas e testes Python
+├── src/
+│   ├── FiiAnalytics.API/               API HTTP
+│   ├── FiiAnalytics.Application/       Casos de uso, consultas e DTOs
+│   ├── FiiAnalytics.Domain/            Domínio e contratos
+│   ├── FiiAnalytics.Infrastructure/    Repositórios e integrações AWS
+│   └── tests/                          Testes .NET
+└── docker-compose.yml                  Serviços locais
+```
+
+Mantenha os scripts e arquivos de configuração em UTF-8 e, para execução em contêineres Linux, com finais de linha LF.
+
 ## Execução local
 
 Os comandos abaixo usam PowerShell a partir da raiz do repositório.
@@ -43,8 +75,8 @@ Os comandos abaixo usam PowerShell a partir da raiz do repositório.
 | --- | --- |
 | Docker e Docker Compose | API, LocalStack e empacotamento das Lambdas |
 | Node.js e npm | Interface: Node.js 22.22.2+ na linha 22, 24.15.0+ na linha 24, ou versão 26 ou posterior |
-| SDK .NET 9 | Execução dos testes .NET localmente |
-| Python 3.10 | Execução dos testes das Lambdas localmente |
+| SDK .NET 10 | Execução dos testes .NET localmente |
+| Python 3.13 | Execução dos testes das Lambdas localmente |
 | AWS CLI | Opcional, para inspecionar recursos do LocalStack a partir da máquina |
 
 O Docker Desktop, ou o serviço Docker equivalente, deve estar em execução. O primeiro provisionamento precisa baixar imagens e instalar dependências das Lambdas.
@@ -224,6 +256,9 @@ Os controles e estados são armazenados sob `USER#{id}`; os ativos ficam no snap
 ## Testes e build
 
 O GitHub Actions executa testes .NET, testes Python com transações no LocalStack e build e testes do front-end.
+Os relatórios de cobertura de cada camada são publicados como artefatos da execução do CI. O selo de cobertura aponta para esses relatórios; não representa um percentual nem uma meta atingida.
+
+Para medir a cobertura localmente, use `dotnet test` com `--collect "XPlat Code Coverage"`, instale as dependências de teste Python em `serverless/tests/requirements.txt` e execute `python -m coverage run --source=src/FiiAnalyticsSolution/serverless/lambdas -m unittest discover -s src/FiiAnalyticsSolution/serverless/tests` seguido de `python -m coverage report -m`. No front-end, execute `npm test -- --coverage`. Os percentuais não são diretamente comparáveis entre ferramentas.
 
 ### .NET
 
@@ -243,10 +278,10 @@ Na primeira execução, o download das imagens pode aumentar o tempo dos testes.
 
 ### Lambdas Python
 
-Na raiz do repositório, com Python 3.10:
+Na raiz do repositório, com Python 3.13:
 
 ```powershell
-py -3.10 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r .\src\FiiAnalyticsSolution\serverless\lambdas\processar_carteira\requirements.txt -r .\src\FiiAnalyticsSolution\serverless\lambdas\scraper_ativos\requirements.txt
 python -m unittest discover -s .\src\FiiAnalyticsSolution\serverless\tests -v
@@ -263,6 +298,14 @@ npm run build
 npm test
 ```
 
+## Releases e pacotes
+
+Após o merge e a aprovação do CI, uma tag no formato `v1.2.3` dispara testes e, se aprovados, publica uma release no GitHub. Tags como `v1.2.3-rc.1` geram pré-releases. A publicação requer permissão de escrita no repositório.
+
+A release contém `fii-api.zip` (API para execução com runtime .NET 10), `fii-frontend.zip` (arquivos estáticos), `processar_carteira.zip`, `scraper_ativos.zip` (Lambdas Python 3.13 para Linux x86_64) e `SHA256SUMS.txt`. A interface precisa da mesma origem da API ou de um proxy para `/api`; as Lambdas e a API também dependem dos serviços e configurações descritos neste README. Para verificar os arquivos ZIP baixados, execute `sha256sum -c SHA256SUMS.txt` na pasta que os contém.
+
+Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o limite de envio direto. Os pacotes não provisionam a infraestrutura AWS.
+
 ## Falhas e limitações
 
 - As filas tentam novamente mensagens malsucedidas e, após cinco recebimentos, encaminham-nas para `fii-importacao-dlq` ou `scraper-dlq`. Investigue antes de reenviar: o processamento pode ocorrer mais de uma vez.
@@ -274,55 +317,11 @@ npm test
 - Mensagens de importação anteriores à inclusão do identificador não são compatíveis com o processador atual. Processe ou remova-as com cuidado antes da atualização; para mensagens já na DLQ, reimporte os arquivos.
 - A varredura periódica pode encontrar tickers de snapshots históricos e gerar atualizações desnecessárias, sem alterar a carteira ativa.
 
-## Tecnologias e estrutura
-
-| Camada | Tecnologias |
-| --- | --- |
-| Interface | React, TypeScript, Vite |
-| API e aplicação | C# e .NET |
-| Processamento e scraping | Python, pandas, Requests, BeautifulSoup |
-| Serviços e infraestrutura local | S3, SQS, Lambda, DynamoDB, EventBridge, LocalStack e Docker Compose |
-| Testes | Testcontainers, xUnit, unittest e Vitest |
-
-```text
-examples/                               Exemplos, capturas e animações
-src/FiiAnalyticsSolution/
-├── frontend/                           Interface web
-├── localstack-init/                    Provisionamento dos recursos locais
-├── serverless/                         Lambdas e testes Python
-├── src/
-│   ├── FiiAnalytics.API/               API HTTP
-│   ├── FiiAnalytics.Application/       Casos de uso, consultas e DTOs
-│   ├── FiiAnalytics.Domain/            Domínio e contratos
-│   ├── FiiAnalytics.Infrastructure/    Repositórios e integrações AWS
-│   └── tests/                          Testes .NET
-└── docker-compose.yml                  Serviços locais
-```
-
-Mantenha os scripts e arquivos de configuração em UTF-8 e, para execução em contêineres Linux, com finais de linha LF.
-
 ## Próximos passos
 
-Os itens abaixo são planejados e ainda não estão implementados:
-
-1. Migrar o .NET 9 e o Python 3.10, que estão fora de suporte, conforme o plano abaixo.
-2. Ampliar gradualmente os testes e configurar a medição de cobertura no CI, com a meta futura de 95% de linhas em cada camada: .NET, incluindo a API, Python e front-end.
-3. Automatizar releases no GitHub com artefatos da API, da interface e das Lambdas, instruções de uso e checksums.
-4. Adicionar selos de CI, cobertura e release ao README quando as respectivas fontes estiverem configuradas.
+Ampliar gradualmente os testes até a meta futura de 95% de linhas em cada camada: .NET, incluindo a API, Python e front-end. A cobertura é medida no CI, mas essa meta ainda não é exigida.
 
 Como referência inicial, em 8 de dezembro de 2026 os testes .NET sem integração mediram **68,06% das linhas** nas bibliotecas instrumentadas, sem incluir a API. Os testes Python locais mediram **88% das instruções**, sem o teste de integração com DynamoDB. O front-end ainda não tinha coletor de cobertura configurado. Esses resultados são medições parciais, não uma cobertura consolidada do projeto nem uma garantia de qualidade.
-
-### Plano de migração dos runtimes
-
-Os alvos propostos são **.NET 10 LTS** e **Python 3.13**. A versão do Python depende da validação das dependências e da compatibilidade do LocalStack; nenhuma das migrações foi realizada ainda.
-
-1. Partir da branch principal atualizada e executar os testes atuais como referência.
-2. Atualizar os projetos .NET, a imagem da API e o CI; executar os testes unitários e de integração.
-3. Atualizar o runtime das Lambdas, a imagem de build e o CI para Python 3.13. Revisar as dependências, especialmente as versões fixadas de pandas e NumPy, e validar os pacotes nativos no ambiente das Lambdas.
-4. Provisionar o LocalStack e validar o fluxo completo de importação, consulta e scraping, além dos testes de integração.
-5. Atualizar a documentação e abrir PRs com os resultados e riscos identificados. Preparar a release e os pacotes após a validação.
-
-A meta de 95% de cobertura permanece um passo posterior e não é requisito para esta migração.
 
 ## Contribuições
 

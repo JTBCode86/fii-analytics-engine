@@ -49,8 +49,13 @@ Thumbs.db
 
 #text
 *.txt
+!src/FiiAnalyticsSolution/serverless/tests/requirements.txt
 *.csv
 !examples/carteira-ficticia.csv
 !src/FiiAnalyticsSolution/frontend/public/carteira-ficticia.csv
 *.xlsx
 *.xls
+.coverage
+coverage-dotnet/
+coverage-python.xml
+src/FiiAnalyticsSolution/frontend/coverage/
