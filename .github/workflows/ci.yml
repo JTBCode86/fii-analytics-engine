@@ -14,11 +14,13 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test src/FiiAnalyticsSolution/src/FiiAnalyticsSolution.sln --verbosity minimal --collect "XPlat Code Coverage" --results-directory coverage-dotnet
+      - run: python -m unittest discover -s .github/scripts -p "test_*.py"
       - uses: actions/upload-artifact@v4
         with:
           name: cobertura-dotnet
           path: coverage-dotnet/**/coverage.cobertura.xml
           if-no-files-found: error
+      - run: python .github/scripts/check_coverage.py 'coverage-dotnet/*/coverage.cobertura.xml'
 
   python:
     runs-on: ubuntu-latest
@@ -52,6 +54,7 @@ jobs:
           name: cobertura-python
           path: coverage-python.xml
           if-no-files-found: error
+      - run: python .github/scripts/check_coverage.py coverage-python.xml
       - name: Stop LocalStack
         if: always()
         run: docker rm -f fii-ci-localstack || true
@@ -76,3 +79,4 @@ jobs:
           name: cobertura-frontend
           path: src/FiiAnalyticsSolution/frontend/coverage/cobertura-coverage.xml
           if-no-files-found: error
+      - run: python "$GITHUB_WORKSPACE/.github/scripts/check_coverage.py" coverage/cobertura-coverage.xml

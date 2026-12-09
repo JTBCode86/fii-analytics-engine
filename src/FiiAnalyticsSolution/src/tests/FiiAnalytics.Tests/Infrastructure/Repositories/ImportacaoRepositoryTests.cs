@@ -9,6 +9,24 @@ namespace FiiAnalytics.Tests.Infrastructure.Repositories;
 public class ImportacaoRepositoryTests
 {
     [Fact]
+    public async Task MarcarFalhaPublicacaoAsync_AtualizaStatusComCondicaoERepasseDoCancelamento()
+    {
+        var client = new Mock<IAmazonDynamoDB>(MockBehavior.Strict);
+        using var cancelamento = new CancellationTokenSource();
+        var id = Guid.NewGuid();
+        client.Setup(c => c.UpdateItemAsync(It.IsAny<UpdateItemRequest>(), cancelamento.Token))
+            .ReturnsAsync(new UpdateItemResponse());
+
+        await new ImportacaoRepository(client.Object).MarcarFalhaPublicacaoAsync("123", id, cancelamento.Token);
+
+        client.Verify(c => c.UpdateItemAsync(It.Is<UpdateItemRequest>(r =>
+            r.TableName == "FiiAnalyticsDb" &&
+            r.Key["PK"].S == "USER#123" && r.Key["SK"].S == $"IMPORTACAO#{id}" &&
+            r.ConditionExpression == "attribute_exists(PK)" &&
+            r.ExpressionAttributeValues[":status"].S == "FALHOU"), cancelamento.Token), Times.Once);
+    }
+
+    [Fact]
     public async Task ListarRecentesAsync_LePaginasOrdenaPorDataEIgnoraControle()
     {
         var client = new Mock<IAmazonDynamoDB>();

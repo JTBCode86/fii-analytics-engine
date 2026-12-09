@@ -9,6 +9,25 @@ namespace FiiAnalytics.Tests.Application.Handlers
     public class GetAtivoConsolidadoHandlerTests
     {
         [Fact]
+        public async Task Handle_LeValoresFinanceirosArmazenadosComoTexto()
+        {
+            var repo = new Mock<IFiiRepository>(MockBehavior.Strict);
+            repo.Setup(r => r.UsuarioExisteAsync("USER#123")).ReturnsAsync(true);
+            repo.Setup(r => r.GetAsync("ATIVO#HGLG11", "METADATA"))
+                .ReturnsAsync(new Dictionary<string, AttributeValue> { ["Cotacao"] = new() { S = "120.50" } });
+            repo.Setup(r => r.ObterAtivoCarteiraAsync("USER#123", "HGLG11"))
+                .ReturnsAsync(new Dictionary<string, AttributeValue> { ["PrecoMedio"] = new() { S = "100" } });
+
+            var result = await new GetAtivoConsolidadoHandler(repo.Object)
+                .Handle(new GetAtivoConsolidadoQuery("HGLG11", "123"), CancellationToken.None);
+
+            Assert.Equal(120.50m, result.CotacaoAtual);
+            Assert.Equal(100m, result.PrecoMedio);
+            Assert.Equal(0.205m, result.Performance);
+            repo.VerifyAll();
+        }
+
+        [Fact]
         public async Task Handle_DeveRetornarFundoResponse_QuandoDadosExistirem()
         {
             // Arrange

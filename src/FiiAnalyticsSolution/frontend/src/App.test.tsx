@@ -9,6 +9,52 @@ afterEach(() => {
 })
 
 describe('carteira', () => {
+  it('exige o ID para consulta e importação sem chamar a API', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Consultar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe o ID do usuário')
+    await user.click(screen.getByRole('button', { name: 'Enviar arquivo' }))
+    expect(screen.getAllByRole('alert')[1]).toHaveTextContent('Informe o ID do usuário')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('permite tentar novamente quando a consulta do status falha', async () => {
+    const importacaoId = 'bcecb77e-3c45-4fd8-8580-1e5d8a6e31b8'
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ sucesso: true, importacaoId }), { status: 202 }))
+      .mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        importacaoId, status: 'CONCLUIDO', atualizadoEm: '2026-01-10T12:00:00Z', mensagem: null,
+      }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.type(screen.getByLabelText('ID do usuário'), '123')
+    await user.upload(screen.getByLabelText('Selecionar arquivo CSV'), new File(['csv'], 'carteira.csv', { type: 'text/csv' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar arquivo' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503')
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Concluída')
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('exige o ID para consultar observabilidade', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Observabilidade' }))
+    await user.click(await screen.findByRole('button', { name: 'Atualizar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe o ID do usuário')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('consulta a API e apresenta os valores e a distribuição reais', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       rentabilidadeGlobal: '0.1500',

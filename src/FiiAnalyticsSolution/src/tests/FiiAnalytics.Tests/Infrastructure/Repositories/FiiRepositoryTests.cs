@@ -1,5 +1,6 @@
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
+using FiiAnalytics.Domain.Entities;
 using FiiAnalytics.Infrastructure.Repositories;
 using Moq;
 using Xunit;
@@ -8,6 +9,80 @@ namespace FiiAnalytics.Tests.Infrastructure.Repositories;
 
 public class FiiRepositoryTests
 {
+    [Fact]
+    public async Task ObterPorTickerAsync_RejeitaDataDeAtualizacaoInvalida()
+    {
+        var client = new Mock<IAmazonDynamoDB>();
+        client.Setup(c => c.GetItemAsync(It.IsAny<GetItemRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GetItemResponse { Item = new() {
+                ["PK"] = new() { S = "ATIVO#HGLG11" }, ["AtualizadoEm"] = new() { S = "inválida" }
+            } });
+
+        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new FiiRepository(client.Object).ObterPorTickerAsync("HGLG11"));
+
+        Assert.Contains("Data de atualização", erro.Message);
+    }
+
+    [Fact]
+    public async Task SalvarFiiAsync_PersisteMetadadosValidosERejeitaYieldAusente()
+    {
+        var client = new Mock<IAmazonDynamoDB>(MockBehavior.Strict);
+        client.Setup(c => c.PutItemAsync(It.IsAny<PutItemRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PutItemResponse());
+        var repo = new FiiRepository(client.Object);
+        var fii = new Fii { Ticker = "hglg11", Cotacao = 100, PVP = 1, DividendYield = 8.5m };
+
+        await repo.SalvarFiiAsync(fii);
+
+        client.Verify(c => c.PutItemAsync(It.Is<PutItemRequest>(r =>
+            r.TableName == "FiiAnalyticsDb" && r.Item["PK"].S == "FII#HGLG11" &&
+            r.Item["SK"].S == "METRICAS" && r.Item["DividendYield"].N == "8.5"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        fii.DividendYield = null;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.SalvarFiiAsync(fii));
+        fii.DividendYield = -1;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.SalvarFiiAsync(fii));
+        client.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UsuarioExisteAsync_ConsultaUmaChaveEVerificaResultado(bool existe)
+    {
+        var client = new Mock<IAmazonDynamoDB>(MockBehavior.Strict);
+        client.Setup(c => c.QueryAsync(It.IsAny<QueryRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QueryResponse { Items = existe ? [new() { ["PK"] = new() { S = "USER#123" } }] : [] });
+
+        var resultado = await new FiiRepository(client.Object).UsuarioExisteAsync("USER#123");
+
+        Assert.Equal(existe, resultado);
+        client.Verify(c => c.QueryAsync(It.Is<QueryRequest>(r =>
+            r.TableName == "FiiAnalyticsDb" && r.Limit == 1 && r.ExpressionAttributeValues[":v_pk"].S == "USER#123"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ObterAtivoCarteiraAsync_ConsultaSnapshotAtivoOuCarteiraLegada(bool temSnapshot)
+    {
+        var client = new Mock<IAmazonDynamoDB>(MockBehavior.Strict);
+        var pk = temSnapshot ? "SNAPSHOT#123#versao" : "USER#123";
+        var sk = temSnapshot ? "ATIVO#HGLG11" : "CARTEIRA#HGLG11";
+        var ativo = new Dictionary<string, AttributeValue> { ["Ticker"] = new() { S = "HGLG11" } };
+        client.Setup(c => c.GetItemAsync(It.Is<GetItemRequest>(r => r.Key["SK"].S == "IMPORTACAO#CONTROLE"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GetItemResponse { Item = temSnapshot ? new() { ["CarteiraAtiva"] = new() { S = "versao" } } : new() });
+        client.Setup(c => c.GetItemAsync(It.Is<GetItemRequest>(r => r.Key["PK"].S == pk && r.Key["SK"].S == sk), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GetItemResponse { Item = ativo });
+
+        var resultado = await new FiiRepository(client.Object).ObterAtivoCarteiraAsync("USER#123", "HGLG11");
+
+        Assert.Same(ativo, resultado);
+        client.VerifyAll();
+    }
+
     [Theory]
     [InlineData(null, null)]
     [InlineData("inválido", null)]

@@ -256,7 +256,7 @@ Os controles e estados são armazenados sob `USER#{id}`; os ativos ficam no snap
 ## Testes e build
 
 O GitHub Actions executa testes .NET, testes Python com transações no LocalStack e build e testes do front-end.
-Os relatórios de cobertura de cada camada são publicados como artefatos da execução do CI. O selo de cobertura aponta para esses relatórios; não representa um percentual nem uma meta atingida.
+Os relatórios de cobertura de cada camada são publicados como artefatos da execução do CI. O CI exige pelo menos 95% de linhas em cada camada (.NET, incluindo a API, Python e front-end), sem arredondar a contagem para aprovar o limite. O selo de cobertura aponta para os relatórios; não exibe um percentual.
 
 Para medir a cobertura localmente, use `dotnet test` com `--collect "XPlat Code Coverage"`, instale as dependências de teste Python em `serverless/tests/requirements.txt` e execute `python -m coverage run --source=src/FiiAnalyticsSolution/serverless/lambdas -m unittest discover -s src/FiiAnalyticsSolution/serverless/tests` seguido de `python -m coverage report -m`. No front-end, execute `npm test -- --coverage`. Os percentuais não são diretamente comparáveis entre ferramentas.
 
@@ -319,7 +319,7 @@ Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o
 
 ## Próximos passos
 
-Ampliar gradualmente os testes até a meta futura de 95% de linhas em cada camada: .NET, incluindo a API, Python e front-end. A cobertura é medida no CI, mas essa meta ainda não é exigida.
+Manter pelo menos 95% de cobertura de linhas em cada camada e continuar ampliando os testes de comportamentos relevantes. A cobertura não substitui testes de integração nem garante ausência de falhas.
 
 Como referência inicial, em 8 de dezembro de 2026 os testes .NET sem integração mediram **68,06% das linhas** nas bibliotecas instrumentadas, sem incluir a API. Os testes Python locais mediram **88% das instruções**, sem o teste de integração com DynamoDB. O front-end ainda não tinha coletor de cobertura configurado. Esses resultados são medições parciais, não uma cobertura consolidada do projeto nem uma garantia de qualidade.
 
