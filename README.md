@@ -13,6 +13,7 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 - [Execução local](#execução-local)
   - [Pré-requisitos](#pré-requisitos)
 - [Arquitetura](#arquitetura-e-fluxo-de-dados)
+  - [Trade-offs de arquitetura](#trade-offs-de-arquitetura)
 - [Interface e demonstrações](#interface)
 - [Formato da carteira](#formato-da-carteira)
 - [Estimativa de proventos](#estimativa-de-proventos)
@@ -21,6 +22,7 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 - [Testes](#testes-e-build)
 - [Falhas e limitações](#falhas-e-limitações)
 - [Tecnologias e estrutura](#tecnologias-e-estrutura)
+- [Próximos passos](#próximos-passos)
 - [Contribuições](#contribuições)
 
 ## Visão geral
@@ -105,6 +107,17 @@ graph TD
 ```
 
 O script de provisionamento configura o ambiente LocalStack. Uma implantação na AWS requer configuração e infraestrutura apropriadas para aquele ambiente.
+
+### Trade-offs de arquitetura
+
+| Decisão | Benefício | Compromisso |
+| --- | --- | --- |
+| Importação assíncrona com SQS e Lambdas | Desacopla o envio do processamento e permite novas tentativas. | O resultado não é imediato; é necessário acompanhar o status e tratar falhas, duplicações e DLQs. O upload ao S3 e a publicação na fila não formam uma transação única. |
+| Carteiras versionadas no DynamoDB | A carteira anterior continua ativa até a nova ser salva, e uma importação antiga não substitui uma mais recente. | Snapshots históricos ocupam espaço e exigem uma política de limpeza. |
+| Scraping de indicadores e atualização agendada | Permite consultar dados de mercado sem exigir uma atualização síncrona em cada consulta. | Depende da disponibilidade e da estrutura do site externo; dados podem ficar desatualizados, e a varredura da tabela pode incluir ativos históricos. |
+| LocalStack e Docker para desenvolvimento | Permitem experimentar o fluxo de serviços AWS localmente, sem provisioná-los na nuvem. | A execução exige Docker e recursos locais; o ambiente simulado não substitui a validação de uma implantação AWS. |
+| API .NET e Lambdas Python | Separa a interface HTTP dos processamentos de importação e scraping. | Exige manter duas plataformas, dependências e processos de build e teste. |
+| Ambiente local sem autenticação | Simplifica a execução e o aprendizado. | A API não deve ser exposta a redes ou usuários não confiáveis; uma implantação real precisa de autenticação e autorização. |
 
 ## Interface
 
@@ -287,6 +300,17 @@ src/FiiAnalyticsSolution/
 ```
 
 Mantenha os scripts e arquivos de configuração em UTF-8 e, para execução em contêineres Linux, com finais de linha LF.
+
+## Próximos passos
+
+Os itens abaixo são planejados e ainda não estão implementados:
+
+1. Planejar a migração do .NET 9 e do Python 3.10, que estão fora de suporte, para versões suportadas, incluindo a validação das dependências e do ambiente de execução.
+2. Ampliar gradualmente os testes e configurar a medição de cobertura no CI, com a meta futura de 95% de linhas em cada camada: .NET, incluindo a API, Python e front-end.
+3. Automatizar releases no GitHub com artefatos da API, da interface e das Lambdas, instruções de uso e checksums.
+4. Adicionar selos de CI, cobertura e release ao README quando as respectivas fontes estiverem configuradas.
+
+Como referência inicial, em 8 de dezembro de 2026 os testes .NET sem integração mediram **68,06% das linhas** nas bibliotecas instrumentadas, sem incluir a API. Os testes Python locais mediram **88% das instruções**, sem o teste de integração com DynamoDB. O front-end ainda não tinha coletor de cobertura configurado. Esses resultados são medições parciais, não uma cobertura consolidada do projeto nem uma garantia de qualidade.
 
 ## Contribuições
 
