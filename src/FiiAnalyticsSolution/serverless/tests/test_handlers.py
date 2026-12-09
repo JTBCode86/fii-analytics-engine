@@ -32,6 +32,15 @@ def tabela_pendente():
 
 
 class ProcessarCarteiraTests(unittest.TestCase):
+    def test_importacao_ja_concluida_nao_processa_novamente(self):
+        table = MagicMock()
+        table.get_item.return_value = {"Item": {"Status": "CONCLUIDO"}}
+        s3 = MagicMock()
+        with patch.object(processar, "table", table), patch.object(processar, "s3_client", s3):
+            processar.lambda_handler({"Records": [{"body": json.dumps(evento())}]}, None)
+        s3.get_object.assert_not_called()
+        table.update_item.assert_not_called()
+
     def test_falha_ao_enfileirar_e_propagada_apos_gravacao(self):
         body = evento()
         s3 = MagicMock()
@@ -133,6 +142,12 @@ class ProcessarCarteiraTests(unittest.TestCase):
 
 
 class ScraperTests(unittest.TestCase):
+    def test_mensagem_sem_ticker_falha_sem_processar(self):
+        with patch.object(scraper, "processar_scraping") as processar_scraping:
+            with self.assertRaisesRegex(ValueError, "ticker"):
+                scraper.lambda_handler({"Records": [{"body": "{}"}]}, None)
+        processar_scraping.assert_not_called()
+
     def test_numero_malformado_nao_e_convertido_em_cotacao(self):
         with self.assertRaises(ValueError):
             scraper.formatar_valor("1.2.3")
