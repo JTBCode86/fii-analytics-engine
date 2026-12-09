@@ -11,7 +11,7 @@ namespace FiiAnalytics.Tests.Infrastructure.Repositories
     public class FiiRepositoryIntegrationTests : IAsyncLifetime
     {
         private readonly LocalStackContainer _localStack = new LocalStackBuilder()
-            .WithImage("localstack/localstack:3.7.2")
+            .WithImage("localstack/localstack:4.0.0")
             .WithEnvironment("SERVICES", "dynamodb")
             .Build();
 

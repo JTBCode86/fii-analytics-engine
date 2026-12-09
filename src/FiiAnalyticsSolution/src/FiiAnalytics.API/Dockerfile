@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /app
 
 # 1. Copia os arquivos de solução e projeto
@@ -19,7 +19,7 @@ COPY . .
 RUN dotnet publish FiiAnalytics.API/FiiAnalytics.API.csproj -c Release -o /out --no-restore
 
 # Estágio de Runtime
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /out .
 EXPOSE 80

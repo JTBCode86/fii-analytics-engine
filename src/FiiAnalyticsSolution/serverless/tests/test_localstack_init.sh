@@ -25,6 +25,8 @@ run_init() {
 
 unset FAIL_FUNCTION
 run_init
+grep -q 'lambda create-function --function-name processar-carteira-lambda --runtime python3.13 ' "$CALLS"
+grep -q 'lambda create-function --function-name scraper-ativos-lambda --runtime python3.13 ' "$CALLS"
 first_wait="$(grep -n 'lambda wait function-active-v2 --function-name processar-carteira-lambda' "$CALLS" | cut -d: -f1)"
 second_create="$(grep -n 'lambda create-function --function-name scraper-ativos-lambda' "$CALLS" | cut -d: -f1)"
 second_wait="$(grep -n 'lambda wait function-active-v2 --function-name scraper-ativos-lambda' "$CALLS" | cut -d: -f1)"

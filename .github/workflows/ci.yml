@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
       - run: dotnet test src/FiiAnalyticsSolution/src/FiiAnalyticsSolution.sln --verbosity minimal
 
   python:
@@ -20,13 +20,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.13'
       - name: Test LocalStack provisioning
         run: bash src/FiiAnalyticsSolution/serverless/tests/test_localstack_init.sh
       - run: pip install -r src/FiiAnalyticsSolution/serverless/lambdas/processar_carteira/requirements.txt -r src/FiiAnalyticsSolution/serverless/lambdas/scraper_ativos/requirements.txt
       - name: Start DynamoDB
         run: |
-          docker run -d --name fii-ci-localstack -p 127.0.0.1:4566:4566 -e SERVICES=dynamodb localstack/localstack:3.7.2
+          docker run -d --name fii-ci-localstack -p 127.0.0.1:4566:4566 -e SERVICES=dynamodb localstack/localstack:4.0.0
           for i in {1..60}; do
             if curl -fsS http://127.0.0.1:4566/_localstack/health | grep -Eq '"dynamodb": "(available|running)"'; then exit 0; fi
             sleep 2
