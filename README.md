@@ -1,8 +1,10 @@
 # FII Analytics Engine
 
 [![CI](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
-[![Relatórios de cobertura](https://img.shields.io/badge/cobertura-relat%C3%B3rios-blue)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/JTBCode86/fii-analytics-engine)](https://github.com/JTBCode86/fii-analytics-engine/releases)
+[![Cobertura .NET](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJTBCode86%2Ffii-analytics-engine%2Fbadges%2Fcoverage%2Fdotnet.json)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
+[![Cobertura Python](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJTBCode86%2Ffii-analytics-engine%2Fbadges%2Fcoverage%2Fpython.json)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
+[![Cobertura front-end](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJTBCode86%2Ffii-analytics-engine%2Fbadges%2Fcoverage%2Ffrontend.json)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/JTBCode86/fii-analytics-engine?include_prereleases)](https://github.com/JTBCode86/fii-analytics-engine/releases)
 
 ## Descrição
 
@@ -256,7 +258,7 @@ Os controles e estados são armazenados sob `USER#{id}`; os ativos ficam no snap
 ## Testes e build
 
 O GitHub Actions executa testes .NET, testes Python com transações no LocalStack e build e testes do front-end.
-Os relatórios de cobertura de cada camada são publicados como artefatos da execução do CI. O CI exige pelo menos 95% de linhas em cada camada (.NET, incluindo a API, Python e front-end), sem arredondar a contagem para aprovar o limite. O selo de cobertura aponta para os relatórios; não exibe um percentual.
+Os relatórios de cobertura de cada camada são publicados como artefatos da execução do CI. O CI exige pelo menos 95% de linhas em cada camada (.NET, incluindo a API, Python e front-end), sem arredondar a contagem para aprovar o limite. Os selos exibem os percentuais da última publicação a partir de uma execução bem-sucedida na `main`, armazenados na branch `badges`; podem demorar a refletir uma nova execução por causa do cache.
 
 Para medir a cobertura localmente, use `dotnet test` com `--collect "XPlat Code Coverage"`, instale as dependências de teste Python em `serverless/tests/requirements.txt` e execute `python -m coverage run --source=src/FiiAnalyticsSolution/serverless/lambdas -m unittest discover -s src/FiiAnalyticsSolution/serverless/tests` seguido de `python -m coverage report -m`. No front-end, execute `npm test -- --coverage`. Os percentuais não são diretamente comparáveis entre ferramentas.
 

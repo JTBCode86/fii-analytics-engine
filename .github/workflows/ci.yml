@@ -2,6 +2,10 @@ name: CI
 
 on:
   push:
+    branches-ignore:
+      - badges
+    tags:
+      - '**'
   pull_request:
   workflow_call:
 

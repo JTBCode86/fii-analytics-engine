@@ -1,0 +1,75 @@
+name: Atualizar selos de cobertura
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: coverage-badges
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: cobertura-dotnet
+          path: ${{ runner.temp }}/coverage/dotnet
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: cobertura-python
+          path: ${{ runner.temp }}/coverage/python
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: cobertura-frontend
+          path: ${{ runner.temp }}/coverage/frontend
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validar relatórios e gerar selos
+        run: |
+          python -m unittest discover -s .github/scripts -p "test_*.py"
+          python .github/scripts/create_coverage_badges.py "$RUNNER_TEMP/coverage" "$RUNNER_TEMP/generated-badges"
+      - name: Publicar selos na branch badges
+        env:
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          current_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [ "$current_sha" != "$TESTED_SHA" ]; then
+            echo "A main avançou; uma execução mais recente atualizará os selos."
+            exit 0
+          fi
+          if git ls-remote --exit-code origin refs/heads/badges >/dev/null; then
+            git fetch origin refs/heads/badges:refs/remotes/origin/badges
+            git worktree add --detach "$RUNNER_TEMP/badges-worktree" refs/remotes/origin/badges
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+            git worktree add --detach "$RUNNER_TEMP/badges-worktree" "$TESTED_SHA"
+            git -C "$RUNNER_TEMP/badges-worktree" switch --orphan badge-publication
+          fi
+          mkdir -p "$RUNNER_TEMP/badges-worktree/coverage"
+          cp "$RUNNER_TEMP/generated-badges/"*.json "$RUNNER_TEMP/badges-worktree/coverage/"
+          git -C "$RUNNER_TEMP/badges-worktree" add coverage/dotnet.json coverage/python.json coverage/frontend.json
+          if git -C "$RUNNER_TEMP/badges-worktree" diff --cached --quiet; then
+            echo "Os selos já estão atualizados."
+            exit 0
+          fi
+          git -C "$RUNNER_TEMP/badges-worktree" config user.name "github-actions[bot]"
+          git -C "$RUNNER_TEMP/badges-worktree" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$RUNNER_TEMP/badges-worktree" commit -m "Update coverage badges"
+          git -C "$RUNNER_TEMP/badges-worktree" push origin HEAD:refs/heads/badges
