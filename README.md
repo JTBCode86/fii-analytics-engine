@@ -6,13 +6,15 @@
 [![Cobertura front-end](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FJTBCode86%2Ffii-analytics-engine%2Fbadges%2Fcoverage%2Ffrontend.json)](https://github.com/JTBCode86/fii-analytics-engine/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/JTBCode86/fii-analytics-engine?include_prereleases)](https://github.com/JTBCode86/fii-analytics-engine/releases)
 
-## Descrição
+<a id="descrição"></a>
+## 📝 Descrição
 
 Uma aplicação didática para importar e acompanhar carteiras de fundos imobiliários (FIIs), com interface React, API .NET e processamento orientado a eventos.
 
 > **Uso local e educacional.** A API não possui autenticação ou autorização e não deve ser exposta a redes ou usuários não confiáveis. As informações apresentadas não constituem recomendação de investimento.
 
-## Índice
+<a id="índice"></a>
+## 🧭 Índice
 
 - 📝 [Descrição](#descrição)
 - 📌 [Visão geral](#visão-geral)
@@ -32,8 +34,11 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 - ⚠️ [Falhas e limitações](#falhas-e-limitações)
 - 🗺️ [Próximos passos](#próximos-passos)
 - 🤝 [Contribuições](#contribuições)
+- 🤖 [Uso de inteligência artificial](#uso-de-inteligência-artificial)
+- 👨‍💻 [Autor](#autor)
 
-## Visão geral
+<a id="visão-geral"></a>
+## 📌 Visão geral
 
 - **Carteira:** importação de CSV, consolidação de ativos, preço médio, rentabilidade e distribuição.
 - **Dados de mercado:** coleta de cotações e indicadores do Status Invest, com atualização por fila e agendamento.
@@ -41,7 +46,8 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 - **Observabilidade:** histórico de importações por usuário e contagens aproximadas das filas e DLQs.
 - **Arquitetura:** API .NET, Lambdas Python e serviços AWS simulados localmente pelo LocalStack.
 
-## Tecnologias e estrutura
+<a id="tecnologias-e-estrutura"></a>
+## 🛠️ Tecnologias e estrutura
 
 | Camada | Tecnologias |
 | --- | --- |
@@ -70,7 +76,8 @@ src/FiiAnalyticsSolution/
 
 Mantenha os scripts e arquivos de configuração em UTF-8 e, para execução em contêineres Linux, com finais de linha LF.
 
-## Interface
+<a id="interface"></a>
+## 🖥️ Interface
 
 ![Painel com carteira fictícia, estimativa de proventos e instruções para o CSV](examples/painel-carteira-atual.png)
 
@@ -98,7 +105,8 @@ Informe o ID e selecione **Atualizar** para consultar as filas compartilhadas e 
 
 </details>
 
-## Execução local
+<a id="execução-local"></a>
+## 🚀 Execução local
 
 Os comandos abaixo usam PowerShell a partir da raiz do repositório.
 
@@ -142,7 +150,8 @@ Abra o endereço informado pelo Vite, normalmente `http://127.0.0.1:5173`. Infor
 
 O servidor de desenvolvimento encaminha `/api` para `http://127.0.0.1:5000`. Para outra porta, defina, por exemplo, `$env:API_PROXY_TARGET="http://127.0.0.1:5116"` antes de iniciar o Vite. O build estático precisa ser servido na mesma origem da API ou por um proxy que encaminhe `/api`.
 
-## Arquitetura e fluxo de dados
+<a id="arquitetura-e-fluxo-de-dados"></a>
+## 🏗️ Arquitetura e fluxo de dados
 
 ![Animação do fluxo de importação, processamento, atualização de cotações e agendamento](examples/arquitetura-animada.gif)
 
@@ -184,7 +193,8 @@ O script de provisionamento configura o ambiente LocalStack. Uma implantação n
 | API .NET e Lambdas Python | Separa a interface HTTP dos processamentos de importação e scraping. | Exige manter duas plataformas, dependências e processos de build e teste. |
 | Ambiente local sem autenticação | Simplifica a execução e o aprendizado. | A API não deve ser exposta a redes ou usuários não confiáveis; uma implantação real precisa de autenticação e autorização. |
 
-## Formato da carteira
+<a id="formato-da-carteira"></a>
+## 📄 Formato da carteira
 
 Utilize um arquivo CSV em UTF-8, separado por vírgulas. O exemplo [carteira-ficticia.csv](examples/carteira-ficticia.csv) também pode ser baixado pelo cartão de importação.
 
@@ -205,7 +215,8 @@ Use ponto nos valores decimais. Linhas do mesmo ticker são consolidadas com pre
 
 **Cada importação substitui a carteira inteira.** A versão anterior permanece ativa até a nova ser salva, e uma solicitação mais antiga não sobrescreve uma mais recente. Os snapshots históricos permanecem no DynamoDB e exigem uma política de limpeza caso o projeto cresça.
 
-## Estimativa de proventos
+<a id="estimativa-de-proventos"></a>
+## 📈 Estimativa de proventos
 
 Para cada ativo, o painel calcula:
 
@@ -218,7 +229,8 @@ O dividend yield utilizado é o indicador histórico de 12 meses informado pelo 
 
 A estimativa é ilustrativa: não prevê datas, não garante pagamentos e não considera impostos, reinvestimento ou alterações na carteira. Os proventos podem variar ou não ocorrer. Se o yield de algum ativo estiver ausente ou inválido, a estimativa total fica indisponível. A data dos dados aparece por ativo e pode estar ausente em registros antigos.
 
-## API
+<a id="api"></a>
+## 🔌 API
 
 O Swagger está disponível em `http://localhost:5000/swagger` quando a API é executada em desenvolvimento.
 
@@ -234,7 +246,8 @@ Para testar pelo Swagger, execute o `POST` com um ID e um CSV. A API retorna `20
 
 Os valores monetários serializados usam duas casas decimais; rentabilidade e performance usam quatro casas. Na consulta da carteira, `cotacaoAtualizadaEm` informa a última atualização dos dados de mercado e pode ser `null`.
 
-## Observabilidade e operação
+<a id="observabilidade-e-operação"></a>
+## 🔍 Observabilidade e operação
 
 Na página **Observabilidade**, informe o ID e selecione **Atualizar**. São exibidas até 20 importações do usuário, ordenadas pela última atualização, e as contagens das filas de importação e scraping, incluindo suas DLQs.
 
@@ -258,7 +271,8 @@ aws --endpoint-url=http://localhost:4566 dynamodb scan --table-name FiiAnalytics
 
 Os controles e estados são armazenados sob `USER#{id}`; os ativos ficam no snapshot da importação ativa.
 
-## Testes e build
+<a id="testes-e-build"></a>
+## 🧪 Testes e build
 
 O GitHub Actions executa testes .NET, testes Python com transações no LocalStack e build e testes do front-end.
 Os relatórios de cobertura de cada camada são publicados como artefatos da execução do CI. O CI exige pelo menos 95% de linhas em cada camada (.NET, incluindo a API, Python e front-end), sem arredondar a contagem para aprovar o limite. Os selos exibem os percentuais da última publicação a partir de uma execução bem-sucedida na `main`, armazenados na branch `badges`; podem demorar a refletir uma nova execução por causa do cache.
@@ -305,7 +319,8 @@ npm run build
 npm test
 ```
 
-## Releases e pacotes
+<a id="releases-e-pacotes"></a>
+## 📦 Releases e pacotes
 
 Após o merge e a aprovação do CI, uma tag no formato `v1.2.3` dispara testes e, se aprovados, publica uma release no GitHub. Tags como `v1.2.3-rc.1` geram pré-releases. A publicação requer permissão de escrita no repositório.
 
@@ -313,7 +328,8 @@ A release contém `fii-api.zip` (API para execução com runtime .NET 10), `fii-
 
 Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o limite de envio direto. Os pacotes não provisionam a infraestrutura AWS.
 
-## Falhas e limitações
+<a id="falhas-e-limitações"></a>
+## ⚠️ Falhas e limitações
 
 - As filas tentam novamente mensagens malsucedidas e, após cinco recebimentos, encaminham-nas para `fii-importacao-dlq` ou `scraper-dlq`. Investigue antes de reenviar: o processamento pode ocorrer mais de uma vez.
 - As políticas de DLQ são configuradas no provisionamento de novos ambientes. Em instalações existentes, atualize as filas sem apagar os dados.
@@ -324,10 +340,22 @@ Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o
 - Mensagens de importação anteriores à inclusão do identificador não são compatíveis com o processador atual. Processe ou remova-as com cuidado antes da atualização; para mensagens já na DLQ, reimporte os arquivos.
 - A varredura periódica pode encontrar tickers de snapshots históricos e gerar atualizações desnecessárias, sem alterar a carteira ativa.
 
-## Próximos passos
+<a id="próximos-passos"></a>
+## 🗺️ Próximos passos
 
 Manter pelo menos 95% de cobertura de linhas em cada camada e continuar ampliando os testes de comportamentos relevantes. A cobertura não substitui testes de integração nem garante ausência de falhas.
 
-## Contribuições
+<a id="contribuições"></a>
+## 🤝 Contribuições
 
 Sugestões, issues e pull requests são bem-vindos.
+
+<a id="uso-de-inteligência-artificial"></a>
+## 🤖 Uso de inteligência artificial
+
+O GitHub Copilot foi utilizado como apoio ao desenvolvimento, aos testes e à documentação, com revisão humana.
+
+<a id="autor"></a>
+## 👨‍💻 Autor
+
+Desenvolvido por [Jean Barbosa](https://github.com/JTBCode86).
