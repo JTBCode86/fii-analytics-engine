@@ -323,7 +323,7 @@ Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o
 
 Manter pelo menos 95% de cobertura de linhas em cada camada e continuar ampliando os testes de comportamentos relevantes. A cobertura não substitui testes de integração nem garante ausência de falhas.
 
-Como referência inicial, em 8 de dezembro de 2026 os testes .NET sem integração mediram **68,06% das linhas** nas bibliotecas instrumentadas, sem incluir a API. Os testes Python locais mediram **88% das instruções**, sem o teste de integração com DynamoDB. O front-end ainda não tinha coletor de cobertura configurado. Esses resultados são medições parciais, não uma cobertura consolidada do projeto nem uma garantia de qualidade.
+Na execução do CI da `main` em 9 de dezembro de 2026, a cobertura foi de **96,13% em .NET**, **98,34% em Python** e **97,00% no front-end**. Os selos no início deste README mostram os percentuais publicados mais recentemente.
 
 ## Contribuições
 
