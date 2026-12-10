@@ -345,6 +345,20 @@ Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o
 
 Manter pelo menos 95% de cobertura de linhas em cada camada e continuar ampliando os testes de comportamentos relevantes. A cobertura não substitui testes de integração nem garante ausência de falhas.
 
+### Possível implantação em produção
+
+Antes de disponibilizar a aplicação a usuários ou redes não confiáveis, seria necessário planejar e implementar, entre outras medidas:
+
+1. **Segurança e acesso:** implementar autenticação e autorização por usuário, validar a propriedade das carteiras e limitar requisições e uploads. Usar HTTPS, permissões IAM mínimas e gerenciamento seguro de segredos.
+2. **Infraestrutura AWS:** definir e provisionar os recursos como código, separar ambientes, configurar rede, domínios e proxy da API, e substituir as configurações específicas do LocalStack pelas do ambiente de destino.
+3. **Proteção de dados:** definir criptografia, retenção e exclusão de dados e snapshots, backups e recuperação, além de avaliar requisitos de privacidade e legislação aplicável.
+4. **Confiabilidade:** tratar falhas entre upload e publicação na fila, garantir processamento idempotente, recuperar importações paradas e estabelecer procedimentos para monitorar e reprocessar DLQs.
+5. **Observabilidade e operação:** centralizar logs e métricas, configurar alertas para erros, filas e dados desatualizados, e documentar resposta a incidentes e recuperação.
+6. **Validação e entrega:** testar o fluxo completo em um ambiente AWS de homologação, incluindo segurança, carga e recuperação; automatizar implantação e rollback e validar os pacotes da release.
+7. **Custos e dados de mercado:** definir orçamento e alertas de custo, avaliar escalabilidade e limites dos serviços, e verificar disponibilidade, licenças e termos de uso da fonte de dados.
+
+Esses itens são um roteiro inicial, não uma garantia de prontidão para produção.
+
 <a id="contribuições"></a>
 ## 🤝 Contribuições
 
