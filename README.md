@@ -328,6 +328,16 @@ A release contém `fii-api.zip` (API para execução com runtime .NET 10), `fii-
 
 Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o limite de envio direto. Os pacotes não provisionam a infraestrutura AWS.
 
+### Imagem da API no GitHub Container Registry
+
+Após uma release bem-sucedida, o workflow `Package API` valida a tag, constrói e testa a imagem da API e a publica no GHCR com a mesma versão. Uma release já publicada também pode ser empacotada pelo acionamento manual do workflow, desde que sua execução de release tenha sido bem-sucedida no mesmo commit.
+
+```powershell
+docker pull ghcr.io/jtbcode86/fii-analytics-engine-api:v0.1.0
+```
+
+O acesso depende da visibilidade e das permissões do pacote no GitHub; pacotes privados exigem autenticação. A imagem contém apenas a API e depende dos serviços e configurações descritos neste README. Ela não inclui a interface nem as Lambdas e não está pronta para exposição em produção.
+
 <a id="falhas-e-limitações"></a>
 ## ⚠️ Falhas e limitações
 

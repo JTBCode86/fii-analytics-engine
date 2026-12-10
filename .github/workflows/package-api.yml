@@ -1,0 +1,85 @@
+name: Package API
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag de uma release já publicada
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_branch }}
+    steps:
+      - name: Validar tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || [ "${#RELEASE_TAG}" -gt 128 ]; then
+            echo "Tag inválida: use vMAJOR.MINOR.PATCH[-PRERELEASE]." >&2
+            exit 1
+          fi
+          if [ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" != "false" ]; then
+            echo "A release precisa estar publicada." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - name: Confirmar testes da release
+        env:
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          if [ -n "$TRIGGER_SHA" ] && [ "$TRIGGER_SHA" != "$sha" ]; then
+            echo "A tag não corresponde ao commit da execução de release." >&2
+            exit 1
+          fi
+          runs="$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs" \
+            -f "branch=$RELEASE_TAG" -f event=push -f status=success -f per_page=100 \
+            --jq ".workflow_runs[] | select(.head_sha == \"$sha\" and .head_branch == \"$RELEASE_TAG\" and .conclusion == \"success\") | .id")"
+          if [ -z "$runs" ]; then
+            echo "Nenhuma execução de release bem-sucedida corresponde à tag e ao commit." >&2
+            exit 1
+          fi
+      - name: Construir e testar imagem
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-api:$RELEASE_TAG"
+          docker build --tag "$image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --file src/FiiAnalyticsSolution/src/FiiAnalytics.API/Dockerfile src/FiiAnalyticsSolution
+          container="$(docker run -d -p 127.0.0.1::8080 \
+            -e ASPNETCORE_ENVIRONMENT=Development -e ASPNETCORE_URLS=http://+:8080 \
+            -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=test "$image")"
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          port="$(docker port "$container" 8080 | sed 's/.*://')"
+          for attempt in {1..30}; do
+            if curl -fsS "http://127.0.0.1:$port/swagger/v1/swagger.json" >/dev/null; then
+              exit 0
+            fi
+            echo "Aguardando API ($attempt/30)"
+            sleep 2
+          done
+          docker logs "$container"
+          echo "A imagem não iniciou corretamente." >&2
+          exit 1
+      - name: Entrar no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar imagem versionada
+        run: docker push "ghcr.io/${GITHUB_REPOSITORY,,}-api:$RELEASE_TAG"
