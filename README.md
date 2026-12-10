@@ -8,29 +8,30 @@
 
 ## Descrição
 
-Uma aplicação didática para importar e acompanhar carteiras de fundos imobiliários (FIIs). O projeto combina uma interface web, uma API .NET e processamento orientado a eventos para consolidar posições, consultar indicadores de mercado e estimar proventos.
+Uma aplicação didática para importar e acompanhar carteiras de fundos imobiliários (FIIs), com interface React, API .NET e processamento orientado a eventos.
 
 > **Uso local e educacional.** A API não possui autenticação ou autorização e não deve ser exposta a redes ou usuários não confiáveis. As informações apresentadas não constituem recomendação de investimento.
 
 ## Índice
 
-- [Descrição](#descrição)
-- [Visão geral](#visão-geral)
-- [Tecnologias e estrutura](#tecnologias-e-estrutura)
-- [Execução local](#execução-local)
+- 📝 [Descrição](#descrição)
+- 📌 [Visão geral](#visão-geral)
+- 🛠️ [Tecnologias e estrutura](#tecnologias-e-estrutura)
+  - [Estrutura do repositório](#estrutura-do-repositório)
+- 🖥️ [Interface e demonstrações](#interface)
+- 🚀 [Execução local](#execução-local)
   - [Pré-requisitos](#pré-requisitos)
-- [Arquitetura](#arquitetura-e-fluxo-de-dados)
+- 🏗️ [Arquitetura e fluxo de dados](#arquitetura-e-fluxo-de-dados)
   - [Trade-offs de arquitetura](#trade-offs-de-arquitetura)
-- [Interface e demonstrações](#interface)
-- [Formato da carteira](#formato-da-carteira)
-- [Estimativa de proventos](#estimativa-de-proventos)
-- [API](#api)
-- [Observabilidade](#observabilidade-e-operação)
-- [Testes](#testes-e-build)
-- [Releases e pacotes](#releases-e-pacotes)
-- [Falhas e limitações](#falhas-e-limitações)
-- [Próximos passos](#próximos-passos)
-- [Contribuições](#contribuições)
+- 📄 [Formato da carteira](#formato-da-carteira)
+- 📈 [Estimativa de proventos](#estimativa-de-proventos)
+- 🔌 [API](#api)
+- 🔍 [Observabilidade e operação](#observabilidade-e-operação)
+- 🧪 [Testes e build](#testes-e-build)
+- 📦 [Releases e pacotes](#releases-e-pacotes)
+- ⚠️ [Falhas e limitações](#falhas-e-limitações)
+- 🗺️ [Próximos passos](#próximos-passos)
+- 🤝 [Contribuições](#contribuições)
 
 ## Visão geral
 
@@ -50,6 +51,8 @@ Uma aplicação didática para importar e acompanhar carteiras de fundos imobili
 | Serviços e infraestrutura local | S3, SQS, Lambda, DynamoDB, EventBridge, LocalStack e Docker Compose |
 | Testes | Testcontainers, xUnit, unittest e Vitest |
 
+### Estrutura do repositório
+
 ```text
 examples/                               Exemplos, capturas e animações
 src/FiiAnalyticsSolution/
@@ -66,6 +69,34 @@ src/FiiAnalyticsSolution/
 ```
 
 Mantenha os scripts e arquivos de configuração em UTF-8 e, para execução em contêineres Linux, com finais de linha LF.
+
+## Interface
+
+![Painel com carteira fictícia, estimativa de proventos e instruções para o CSV](examples/painel-carteira-atual.png)
+
+*A captura contém carteira, valores e cotações fictícios. A aplicação consulta a API e não possui modo de demonstração.*
+
+### Demonstrações
+
+As animações usam dados e respostas simulados; nenhuma carteira é importada de fato.
+
+<details>
+<summary>Importar e consultar uma carteira</summary>
+
+Informe o ID, prepare e envie o CSV, acompanhe o processamento e consulte a carteira com o mesmo ID.
+
+![Demonstração de importação e consulta de uma carteira fictícia](examples/demo-carteira.gif)
+
+</details>
+
+<details>
+<summary>Consultar a observabilidade</summary>
+
+Informe o ID e selecione **Atualizar** para consultar as filas compartilhadas e o histórico de importações do usuário.
+
+![Demonstração da página de observabilidade com dados fictícios](examples/demo-observabilidade.gif)
+
+</details>
 
 ## Execução local
 
@@ -153,34 +184,6 @@ O script de provisionamento configura o ambiente LocalStack. Uma implantação n
 | API .NET e Lambdas Python | Separa a interface HTTP dos processamentos de importação e scraping. | Exige manter duas plataformas, dependências e processos de build e teste. |
 | Ambiente local sem autenticação | Simplifica a execução e o aprendizado. | A API não deve ser exposta a redes ou usuários não confiáveis; uma implantação real precisa de autenticação e autorização. |
 
-## Interface
-
-![Painel com carteira fictícia, estimativa de proventos e instruções para o CSV](examples/painel-carteira-atual.png)
-
-*A captura contém carteira, valores e cotações fictícios. A aplicação consulta a API e não possui modo de demonstração.*
-
-### Demonstrações
-
-As animações usam dados e respostas simulados; nenhuma carteira é importada de fato.
-
-<details>
-<summary>Importar e consultar uma carteira</summary>
-
-Informe o ID, prepare e envie o CSV, acompanhe o processamento e consulte a carteira com o mesmo ID.
-
-![Demonstração de importação e consulta de uma carteira fictícia](examples/demo-carteira.gif)
-
-</details>
-
-<details>
-<summary>Consultar a observabilidade</summary>
-
-Informe o ID e selecione **Atualizar** para consultar as filas compartilhadas e o histórico de importações do usuário.
-
-![Demonstração da página de observabilidade com dados fictícios](examples/demo-observabilidade.gif)
-
-</details>
-
 ## Formato da carteira
 
 Utilize um arquivo CSV em UTF-8, separado por vírgulas. O exemplo [carteira-ficticia.csv](examples/carteira-ficticia.csv) também pode ser baixado pelo cartão de importação.
@@ -260,6 +263,8 @@ Os controles e estados são armazenados sob `USER#{id}`; os ativos ficam no snap
 O GitHub Actions executa testes .NET, testes Python com transações no LocalStack e build e testes do front-end.
 Os relatórios de cobertura de cada camada são publicados como artefatos da execução do CI. O CI exige pelo menos 95% de linhas em cada camada (.NET, incluindo a API, Python e front-end), sem arredondar a contagem para aprovar o limite. Os selos exibem os percentuais da última publicação a partir de uma execução bem-sucedida na `main`, armazenados na branch `badges`; podem demorar a refletir uma nova execução por causa do cache.
 
+Na execução do CI da `main` em 9 de dezembro de 2026, a cobertura foi de **96,13% em .NET**, **98,34% em Python** e **97,00% no front-end**. Os selos no início deste README mostram os percentuais publicados mais recentemente.
+
 Para medir a cobertura localmente, use `dotnet test` com `--collect "XPlat Code Coverage"`, instale as dependências de teste Python em `serverless/tests/requirements.txt` e execute `python -m coverage run --source=src/FiiAnalyticsSolution/serverless/lambdas -m unittest discover -s src/FiiAnalyticsSolution/serverless/tests` seguido de `python -m coverage report -m`. No front-end, execute `npm test -- --coverage`. Os percentuais não são diretamente comparáveis entre ferramentas.
 
 ### .NET
@@ -322,8 +327,6 @@ Para implantar uma Lambda na AWS, use o upload via S3 quando o ZIP ultrapassar o
 ## Próximos passos
 
 Manter pelo menos 95% de cobertura de linhas em cada camada e continuar ampliando os testes de comportamentos relevantes. A cobertura não substitui testes de integração nem garante ausência de falhas.
-
-Como referência inicial, em 8 de dezembro de 2026 os testes .NET sem integração mediram **68,06% das linhas** nas bibliotecas instrumentadas, sem incluir a API. Os testes Python locais mediram **88% das instruções**, sem o teste de integração com DynamoDB. O front-end ainda não tinha coletor de cobertura configurado. Esses resultados são medições parciais, não uma cobertura consolidada do projeto nem uma garantia de qualidade.
 
 ## Contribuições
 
